@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name         [ME] Shopware Admin Category Collapse
+// @name         Shopware Admin Category Collapse
 // @namespace    ott
 // @version      1
 // @description  Adds a button above the admin category tree to collapse all categories

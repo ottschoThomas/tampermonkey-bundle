@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name         [ME] Admin Settings Appearance
+// @name         Admin Settings Appearance
 // @namespace    http://tampermonkey.net/
 // @version      0.1
 // @description  try to take over the world!
