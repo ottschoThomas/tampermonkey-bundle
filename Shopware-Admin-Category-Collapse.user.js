@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Shopware Admin Category Collapse
 // @namespace    ott
-// @version      1
+// @version      3
 // @description  Adds a button above the admin category tree to collapse all categories
 // @author       Thomas Lesinski
 // @match        */admin*
@@ -14,7 +14,10 @@
 (function() {
     'use strict';
 
-    const buttonId = 'ott-category-collapse-button';
+    // The OttAdminCategoryCollapse plugin renders its own button with this class.
+    const buttonClass = 'ott-category-collapse-button';
+
+    let ownButton = null;
 
     function collapseAll(tree) {
         const toggles = Array.from(tree.querySelectorAll('.sw-tree-item.is--opened > .sw-tree-item__element .sw-tree-item__toggle'));
@@ -23,25 +26,13 @@
         toggles.reverse().forEach(toggle => toggle.click());
     }
 
-    function addButton() {
-        if (document.getElementById(buttonId)) {
-            return;
-        }
+    function hasForeignButton() {
+        return Array.from(document.querySelectorAll(`.${buttonClass}`)).some(button => button !== ownButton);
+    }
 
-        const tree = document.querySelector('.sw-category-tree');
-
-        if (!tree) {
-            return;
-        }
-
-        const content = tree.closest('.sw-collapse__content');
-
-        if (!content) {
-            return;
-        }
-
+    function createButton(tree) {
         const button = document.createElement('button');
-        button.id = buttonId;
+        button.classList.add(buttonClass);
         button.type = 'button';
         button.textContent = 'Collapse all categories';
         button.style.cssText = `
@@ -60,7 +51,41 @@
 
         button.addEventListener('click', () => collapseAll(tree));
 
-        content.parentNode.insertBefore(button, content);
+        return button;
+    }
+
+    function syncButton() {
+        // The plugin renders its button asynchronously, so it can show up after ours. Keep
+        // checking on every tick and step aside as soon as another button is there.
+        if (hasForeignButton()) {
+            if (ownButton) {
+                ownButton.remove();
+                ownButton = null;
+            }
+
+            return;
+        }
+
+        if (ownButton && ownButton.isConnected) {
+            return;
+        }
+
+        ownButton = null;
+
+        const tree = document.querySelector('.sw-category-tree');
+
+        if (!tree) {
+            return;
+        }
+
+        const content = tree.closest('.sw-collapse__content');
+
+        if (!content) {
+            return;
+        }
+
+        ownButton = createButton(tree);
+        content.parentNode.insertBefore(ownButton, content);
     }
 
     setInterval(function () {
@@ -68,6 +93,6 @@
             return;
         }
 
-        addButton();
+        syncButton();
     }, 250);
 })();
