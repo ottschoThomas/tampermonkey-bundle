@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Jira - Copy ticket reference
 // @namespace    ott
-// @version      1
-// @description  Adds a copy button to every board card that copies "[SUP-123] Name of ticket" without opening the card
+// @version      2
+// @description  Adds a copy button to every board card that copies "[SUP-123] Name of ticket" without opening the card, plus a per-column button that copies the whole column as a list
 // @author       Thomas Lesinski
 // @include      https://*.atlassian.net/*
 // @grant        none
@@ -16,10 +16,28 @@
     const CARD_SELECTOR = '[data-testid="platform-board-kit.ui.card.card"]';
     const FOOTER_SELECTOR = '[data-testid="platform-card.ui.card.card-content.footer"]';
     const KEY_SELECTOR = '[data-testid="platform-card.common.ui.key.key"]';
+    const LABELS_SELECTOR = '[data-testid="text-label-custom-field-content-card-labels"]';
+    const COLUMN_SELECTOR = '[data-testid="platform-board-kit.ui.column.draggable-column.styled-wrapper"]';
+    const COLUMN_HEADER_SELECTOR = '[data-testid="platform-board-kit.common.ui.column-header.header.column-header-container"]';
+    const COLUMN_NAME_SELECTOR = '[data-testid="platform-board-kit.common.ui.column-header.editable-title.column-title.column-name"]';
+    const MEATBALL_SELECTOR = '[data-testid="platform-board-kit.common.ui.column-header.header.meatball"]';
+
     const BTN_CLASS = 'btn-copy-ticket-reference';
+    const COLUMN_BTN_CLASS = 'btn-copy-column-references';
+
+    // --- output format for the per-column list -------------------------------
+    // -> "* SUP-39700 intern CS Plugin Aussagekräftige Missing Fields Fehler"
+    const LIST_ITEM_PREFIX = '* ';     // set to '' for a plain list without bullets
+    const LIST_INCLUDE_LABELS = true;  // include the card labels (customer) after the key
+    const STRIP_LABEL_IDS = true;      // "FlamingoGroup|10106" -> "FlamingoGroup"
+    // Restrict the column button to certain columns, e.g.
+    // ['Aufgaben', 'Fertig zur Auslieferung']; null = every column gets one.
+    const COLUMNS_WITH_COPY_ALL = null;
+    // -------------------------------------------------------------------------
 
     const ICON_COPY = '<path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path>';
     const ICON_CHECK = '<path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"></path>';
+    const ICON_LIST = '<path d="M2 3.25a1.25 1.25 0 1 1 2.5 0 1.25 1.25 0 0 1-2.5 0Zm0 4.75a1.25 1.25 0 1 1 2.5 0A1.25 1.25 0 0 1 2 8Zm0 4.75a1.25 1.25 0 1 1 2.5 0 1.25 1.25 0 0 1-2.5 0Z"></path><path d="M6.75 2.5h8a.75.75 0 0 1 0 1.5h-8a.75.75 0 0 1 0-1.5Zm0 4.75h8a.75.75 0 0 1 0 1.5h-8a.75.75 0 0 1 0-1.5Zm0 4.75h8a.75.75 0 0 1 0 1.5h-8a.75.75 0 0 1 0-1.5Z"></path>';
 
     const addStyles = () => {
         if (document.getElementById('copy-ticket-reference-styles')) {
@@ -28,7 +46,7 @@
         const style = document.createElement('style');
         style.id = 'copy-ticket-reference-styles';
         style.textContent = `
-            .${BTN_CLASS} {
+            .${BTN_CLASS}, .${COLUMN_BTN_CLASS} {
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
@@ -43,18 +61,27 @@
                 cursor: pointer;
                 flex: 0 0 auto;
             }
-            .${BTN_CLASS}:hover {
+            .${BTN_CLASS}:hover, .${COLUMN_BTN_CLASS}:hover {
                 background: var(--ds-background-neutral-hovered, rgba(9, 30, 66, 0.08));
                 color: var(--ds-icon, #44546f);
             }
-            .${BTN_CLASS}.is-copied {
+            .${BTN_CLASS}.is-copied, .${COLUMN_BTN_CLASS}.is-copied {
                 color: var(--ds-icon-success, #22a06b);
             }
-            .${BTN_CLASS} svg {
+            .${BTN_CLASS} svg, .${COLUMN_BTN_CLASS} svg {
                 width: 13px;
                 height: 13px;
                 fill: currentColor;
                 pointer-events: none;
+            }
+            .${COLUMN_BTN_CLASS} {
+                width: 24px;
+                height: 24px;
+                align-self: center;
+            }
+            .${COLUMN_BTN_CLASS} svg {
+                width: 14px;
+                height: 14px;
             }
         `;
         (document.head || document.documentElement).appendChild(style);
@@ -87,8 +114,12 @@
         return clone.textContent.replace(/\s+/g, ' ').trim();
     };
 
-    // -> "[SUP-35740] Thomas Daily"
-    const getTicketReference = (card) => {
+    // The label field renders as "FlamingoGroup|10106" - the trailing id is noise.
+    const cleanLabels = (text) => {
+        return (STRIP_LABEL_IDS ? text.replace(/\|\d+/g, '') : text).replace(/\s+/g, ' ').trim();
+    };
+
+    const getCardParts = (card) => {
         const keyEl = card.querySelector(`${KEY_SELECTOR} a`) || card.querySelector(KEY_SELECTOR);
         const footer = card.querySelector(FOOTER_SELECTOR);
         if (!keyEl || !footer || !footer.parentElement) {
@@ -100,7 +131,40 @@
         if (!key || !summary) {
             return null;
         }
-        return `[${key}] ${summary}`;
+        const labelsEl = card.querySelector(LABELS_SELECTOR);
+        const labels = labelsEl ? cleanLabels(getVisibleText(labelsEl)) : '';
+        return { key, summary, labels };
+    };
+
+    // -> "[SUP-35740] Thomas Daily"
+    const getTicketReference = (card) => {
+        const parts = getCardParts(card);
+        return parts ? `[${parts.key}] ${parts.summary}` : null;
+    };
+
+    // -> "* SUP-39700 intern CS Plugin Aussagekräftige Missing Fields Fehler"
+    const getListLine = (card) => {
+        const parts = getCardParts(card);
+        if (!parts) {
+            return null;
+        }
+        const middle = LIST_INCLUDE_LABELS && parts.labels ? `${parts.labels} ` : '';
+        return `${LIST_ITEM_PREFIX}${parts.key} ${middle}${parts.summary}`;
+    };
+
+    const getColumnName = (column) => {
+        const nameEl = column.querySelector(COLUMN_NAME_SELECTOR);
+        return nameEl ? nameEl.textContent.trim() : '';
+    };
+
+    // Cards are read in DOM order, which matches the visual order of the column.
+    // Only cards that are currently rendered can be read - if Jira virtualises a
+    // very long column, scroll it to the bottom once before copying.
+    const getColumnList = (column) => {
+        return [...column.querySelectorAll(CARD_SELECTOR)]
+            .map(getListLine)
+            .filter(Boolean)
+            .join('\n');
     };
 
     const swallow = (event) => {
@@ -110,13 +174,22 @@
         }
     };
 
-    const createButton = (card) => {
+    const flashCopied = (btn, restoreIcon) => {
+        const svg = btn.querySelector('svg');
+        svg.innerHTML = ICON_CHECK;
+        btn.classList.add('is-copied');
+        setTimeout(() => {
+            svg.innerHTML = restoreIcon;
+            btn.classList.remove('is-copied');
+        }, 1200);
+    };
+
+    const makeButton = (icon, ariaLabel, title, onClick) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = BTN_CLASS;
-        btn.setAttribute('aria-label', 'Copy ticket reference');
-        btn.setAttribute('title', 'Copy "[KEY] Summary"');
-        btn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${ICON_COPY}</svg>`;
+        btn.setAttribute('aria-label', ariaLabel);
+        btn.setAttribute('title', title);
+        btn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${icon}</svg>`;
 
         ['pointerdown', 'mousedown', 'mouseup', 'dragstart', 'keydown', 'keyup', 'auxclick', 'dblclick'].forEach((type) => {
             btn.addEventListener(type, swallow, true);
@@ -125,25 +198,39 @@
         btn.addEventListener('click', (event) => {
             event.stopPropagation();
             event.preventDefault();
-            const reference = getTicketReference(card);
-            if (!reference) {
-                return;
-            }
-            copyToClipboard(reference);
-            const svg = btn.querySelector('svg');
-            svg.innerHTML = ICON_CHECK;
-            btn.classList.add('is-copied');
-            setTimeout(() => {
-                svg.innerHTML = ICON_COPY;
-                btn.classList.remove('is-copied');
-            }, 1200);
+            onClick(btn);
         }, true);
 
         return btn;
     };
 
-    const interval = setInterval(() => {
-        addStyles();
+    const createCardButton = (card) => {
+        const btn = makeButton(ICON_COPY, 'Copy ticket reference', 'Copy "[KEY] Summary"', () => {
+            const reference = getTicketReference(card);
+            if (!reference) {
+                return;
+            }
+            copyToClipboard(reference);
+            flashCopied(btn, ICON_COPY);
+        });
+        btn.className = BTN_CLASS;
+        return btn;
+    };
+
+    const createColumnButton = (column) => {
+        const btn = makeButton(ICON_LIST, 'Copy all ticket references in this column', 'Copy the whole column as a list', () => {
+            const list = getColumnList(column);
+            if (!list) {
+                return;
+            }
+            copyToClipboard(list);
+            flashCopied(btn, ICON_LIST);
+        });
+        btn.className = COLUMN_BTN_CLASS;
+        return btn;
+    };
+
+    const decorateCards = () => {
         document.querySelectorAll(CARD_SELECTOR).forEach((card) => {
             const existingBtn = card.querySelector(`.${BTN_CLASS}`);
             if (!getTicketReference(card)) {
@@ -157,8 +244,41 @@
             }
             const keyContainer = card.querySelector(KEY_SELECTOR);
             if (keyContainer) {
-                keyContainer.insertAdjacentElement('afterend', createButton(card));
+                keyContainer.insertAdjacentElement('afterend', createCardButton(card));
             }
         });
+    };
+
+    const decorateColumns = () => {
+        document.querySelectorAll(COLUMN_SELECTOR).forEach((column) => {
+            const header = column.querySelector(COLUMN_HEADER_SELECTOR);
+            if (!header) {
+                return;
+            }
+            const wanted = !COLUMNS_WITH_COPY_ALL || COLUMNS_WITH_COPY_ALL.includes(getColumnName(column));
+            const existingBtn = header.querySelector(`.${COLUMN_BTN_CLASS}`);
+            if (!wanted) {
+                if (existingBtn) {
+                    existingBtn.remove();
+                }
+                return;
+            }
+            if (existingBtn) {
+                return;
+            }
+            const meatball = header.querySelector(MEATBALL_SELECTOR);
+            const btn = createColumnButton(column);
+            if (meatball) {
+                meatball.insertAdjacentElement('beforebegin', btn);
+            } else {
+                header.appendChild(btn);
+            }
+        });
+    };
+
+    const interval = setInterval(() => {
+        addStyles();
+        decorateCards();
+        decorateColumns();
     }, 250);
 })();
