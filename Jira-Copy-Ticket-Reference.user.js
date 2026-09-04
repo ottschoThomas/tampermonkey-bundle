@@ -26,8 +26,8 @@
     const COLUMN_BTN_CLASS = 'btn-copy-column-references';
 
     // --- output format for the per-column list -------------------------------
-    // -> "* SUP-39700 intern CS Plugin Aussagekräftige Missing Fields Fehler"
-    const LIST_ITEM_PREFIX = '* ';     // set to '' for a plain list without bullets
+    // -> "SUP-39700 intern CS Plugin Aussagekräftige Missing Fields Fehler"
+    const LIST_ITEM_PREFIX = '';     // set to '' for a plain list without bullets
     const LIST_INCLUDE_LABELS = true;  // include the card labels (customer) after the key
     const STRIP_LABEL_IDS = true;      // "FlamingoGroup|10106" -> "FlamingoGroup"
     // Restrict the column button to certain columns, e.g.
