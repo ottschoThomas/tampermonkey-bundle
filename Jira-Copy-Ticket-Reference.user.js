@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Jira - Copy ticket reference
 // @namespace    ott
-// @version      2
-// @description  Adds a copy button to every board card that copies "[SUP-123] Name of ticket" without opening the card, plus a per-column button that copies the whole column as a list
+// @version      3
+// @description  Adds a copy button to every board card and to the issue detail view that copies "[SUP-123] Name of ticket" without opening the card, plus a per-column button that copies the whole column as a list
 // @author       Thomas Lesinski
 // @include      https://*.atlassian.net/*
 // @grant        none
@@ -22,8 +22,14 @@
     const COLUMN_NAME_SELECTOR = '[data-testid="platform-board-kit.common.ui.column-header.editable-title.column-title.column-name"]';
     const MEATBALL_SELECTOR = '[data-testid="platform-board-kit.common.ui.column-header.header.meatball"]';
 
+    // Issue detail view (full page /browse/KEY and the issue modal on boards)
+    const ISSUE_BREADCRUMB_SELECTOR = '[data-testid="issue.views.issue-base.foundation.breadcrumbs.current-issue.item"]';
+    const ISSUE_SUMMARY_SELECTOR = '[data-testid="issue.views.issue-base.foundation.summary.heading"]';
+    const ISSUE_KEY_PATTERN = /[A-Z][A-Z0-9_]+-\d+/;
+
     const BTN_CLASS = 'btn-copy-ticket-reference';
     const COLUMN_BTN_CLASS = 'btn-copy-column-references';
+    const ISSUE_BTN_CLASS = 'btn-copy-issue-reference';
 
     // --- output format for the per-column list -------------------------------
     // -> "SUP-39700 intern CS Plugin Aussagekräftige Missing Fields Fehler"
@@ -46,7 +52,7 @@
         const style = document.createElement('style');
         style.id = 'copy-ticket-reference-styles';
         style.textContent = `
-            .${BTN_CLASS}, .${COLUMN_BTN_CLASS} {
+            .${BTN_CLASS}, .${COLUMN_BTN_CLASS}, .${ISSUE_BTN_CLASS} {
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
@@ -61,14 +67,14 @@
                 cursor: pointer;
                 flex: 0 0 auto;
             }
-            .${BTN_CLASS}:hover, .${COLUMN_BTN_CLASS}:hover {
+            .${BTN_CLASS}:hover, .${COLUMN_BTN_CLASS}:hover, .${ISSUE_BTN_CLASS}:hover {
                 background: var(--ds-background-neutral-hovered, rgba(9, 30, 66, 0.08));
                 color: var(--ds-icon, #44546f);
             }
-            .${BTN_CLASS}.is-copied, .${COLUMN_BTN_CLASS}.is-copied {
+            .${BTN_CLASS}.is-copied, .${COLUMN_BTN_CLASS}.is-copied, .${ISSUE_BTN_CLASS}.is-copied {
                 color: var(--ds-icon-success, #22a06b);
             }
-            .${BTN_CLASS} svg, .${COLUMN_BTN_CLASS} svg {
+            .${BTN_CLASS} svg, .${COLUMN_BTN_CLASS} svg, .${ISSUE_BTN_CLASS} svg {
                 width: 13px;
                 height: 13px;
                 fill: currentColor;
@@ -80,6 +86,17 @@
                 align-self: center;
             }
             .${COLUMN_BTN_CLASS} svg {
+                width: 14px;
+                height: 14px;
+            }
+            .${ISSUE_BTN_CLASS} {
+                width: 24px;
+                height: 24px;
+                margin-left: 4px;
+                align-self: center;
+                vertical-align: middle;
+            }
+            .${ISSUE_BTN_CLASS} svg {
                 width: 14px;
                 height: 14px;
             }
@@ -167,6 +184,46 @@
             .join('\n');
     };
 
+    // Detail view: the breadcrumb item and the summary heading live in the same
+    // issue container (full page or modal). Walk up from the breadcrumb until a
+    // container also holds the summary, so the modal never picks up the heading
+    // of the page behind it.
+    const findIssueSummary = (breadcrumb) => {
+        let node = breadcrumb.parentElement;
+        while (node) {
+            const heading = node.querySelector(ISSUE_SUMMARY_SELECTOR);
+            if (heading) {
+                return heading;
+            }
+            node = node.parentElement;
+        }
+        return null;
+    };
+
+    const getIssueKey = (breadcrumb) => {
+        const text = getVisibleText(breadcrumb);
+        const fromText = text.match(ISSUE_KEY_PATTERN);
+        if (fromText) {
+            return fromText[0];
+        }
+        const link = breadcrumb.querySelector('a[href*="/browse/"]');
+        const fromLink = link && link.getAttribute('href').match(ISSUE_KEY_PATTERN);
+        if (fromLink) {
+            return fromLink[0];
+        }
+        const selected = new URLSearchParams(location.search).get('selectedIssue');
+        const fromUrl = (selected || location.pathname).match(ISSUE_KEY_PATTERN);
+        return fromUrl ? fromUrl[0] : null;
+    };
+
+    // -> "[SUP-39996] [strickcafe] Update auf 6.7 - fixes after update"
+    const getIssueReference = (breadcrumb) => {
+        const key = getIssueKey(breadcrumb);
+        const heading = findIssueSummary(breadcrumb);
+        const summary = heading ? getVisibleText(heading) : '';
+        return key && summary ? `[${key}] ${summary}` : null;
+    };
+
     const swallow = (event) => {
         event.stopPropagation();
         if (event.type !== 'mousedown' && event.type !== 'pointerdown') {
@@ -230,6 +287,21 @@
         return btn;
     };
 
+    // The reference is read on click, so the button stays correct when Jira
+    // swaps the issue in place (next/previous issue, edited summary).
+    const createIssueButton = (breadcrumb) => {
+        const btn = makeButton(ICON_COPY, 'Copy ticket reference', 'Copy "[KEY] Summary"', () => {
+            const reference = getIssueReference(breadcrumb);
+            if (!reference) {
+                return;
+            }
+            copyToClipboard(reference);
+            flashCopied(btn, ICON_COPY);
+        });
+        btn.className = ISSUE_BTN_CLASS;
+        return btn;
+    };
+
     const decorateCards = () => {
         document.querySelectorAll(CARD_SELECTOR).forEach((card) => {
             const existingBtn = card.querySelector(`.${BTN_CLASS}`);
@@ -276,9 +348,20 @@
         });
     };
 
+    const decorateIssueDetail = () => {
+        document.querySelectorAll(ISSUE_BREADCRUMB_SELECTOR).forEach((breadcrumb) => {
+            const next = breadcrumb.nextElementSibling;
+            if (next && next.classList.contains(ISSUE_BTN_CLASS)) {
+                return;
+            }
+            breadcrumb.insertAdjacentElement('afterend', createIssueButton(breadcrumb));
+        });
+    };
+
     const interval = setInterval(() => {
         addStyles();
         decorateCards();
         decorateColumns();
+        decorateIssueDetail();
     }, 250);
 })();
