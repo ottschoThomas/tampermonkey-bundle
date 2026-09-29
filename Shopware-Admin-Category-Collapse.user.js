@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         Shopware Admin Category Collapse
 // @namespace    ott
-// @version      3
+// @version      4
 // @description  Adds a button above the admin category tree to collapse all categories
-// @author       Thomas Lesinski
+// @author       Ottscho IT GmbH
 // @match        */admin*
 // @icon         https://www.google.com/s2/favicons?domain=shopware.com
 // @grant        none

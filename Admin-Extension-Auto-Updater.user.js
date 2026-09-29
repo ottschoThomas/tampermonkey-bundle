@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         Admin Extension Auto Updater
 // @namespace    ott
-// @version      1
+// @version      2
 // @description  Auto update extensions in administration
-// @author       Thomas Lesinski
+// @author       Ottscho IT GmbH
 // @match        http://localhost/*
 // @icon         https://www.google.com/s2/favicons?domain=ottscho-it-service.de
 // @grant        none

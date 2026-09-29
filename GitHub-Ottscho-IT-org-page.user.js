@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         GitHub Ottscho IT org page
 // @namespace    ott
-// @version      1
+// @version      2
 // @description  Focus repository search input field on page load
-// @author       Thomas Lesinski
+// @author       Ottscho IT GmbH
 // @match        https://github.com/ottschoIT?view_as=member*
 // @grant        none
 // @icon         https://www.google.com/s2/favicons?domain=ottscho-it-service.de

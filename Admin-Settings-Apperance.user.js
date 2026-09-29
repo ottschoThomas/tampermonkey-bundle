@@ -1,12 +1,14 @@
 // ==UserScript==
 // @name         Admin Settings Appearance
-// @namespace    http://tampermonkey.net/
-// @version      0.1
-// @description  try to take over the world!
-// @author       You
+// @namespace    ott
+// @version      1
+// @description  Colorize the setting groups in the admin settings and optionally arrange them in a static grid
+// @author       Ottscho IT GmbH
 // @match        */admin*
 // @icon         https://www.google.com/s2/favicons?domain=shopware.com
 // @grant        none
+// @downloadURL  https://github.com/ottschoThomas/tampermonkey-bundle/raw/main/Admin-Settings-Apperance.user.js
+// @updateURL    https://github.com/ottschoThomas/tampermonkey-bundle/raw/main/Admin-Settings-Apperance.user.js
 // ==/UserScript==
 
 (function() {

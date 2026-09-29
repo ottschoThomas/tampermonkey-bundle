@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         GitHub - Fix pr title
 // @namespace    ott
-// @version      1
+// @version      2
 // @description  Add button to fix pr title
-// @author       Thomas Lesinski
+// @author       Ottscho IT GmbH
 // @include      https://github.com/*
 // @grant        none
 // @icon         https://www.google.com/s2/favicons?domain=ottscho-it-service.de

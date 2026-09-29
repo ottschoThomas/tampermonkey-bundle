@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         Jira Analyzer - 2. Table
 // @namespace    ott
-// @version      1
+// @version      2
 // @description  Jira Analyzer Table adjustments
-// @author       Thomas Lesinski
+// @author       Ottscho IT GmbH
 // @match        http://jira.ottscho-it-service.de/analyze/show
 // @icon         https://www.google.com/s2/favicons?domain=ottscho-it-service.de
 // @downloadURL  https://github.com/ottschoThomas/tampermonkey-bundle/raw/main/Jira-Analyzer-2-Table.user.js

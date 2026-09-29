@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         Symfony Dump
 // @namespace    ott
-// @version      1
+// @version      2
 // @description  Hover a symfony dump and press ctrl + altleft + o to open it in fullscreen
-// @author       Thomas Lesinski
+// @author       Ottscho IT GmbH
 // @include      *://*/*
 // @include      localhost
 // @grant        none

@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         Jira - Copy ticket reference
 // @namespace    ott
-// @version      3
+// @version      4
 // @description  Adds a copy button to every board card and to the issue detail view that copies "[SUP-123] Name of ticket" without opening the card, plus a per-column button that copies the whole column as a list
-// @author       Thomas Lesinski
+// @author       Ottscho IT GmbH
 // @include      https://*.atlassian.net/*
 // @grant        none
 // @icon         https://www.google.com/s2/favicons?domain=ottscho-it-service.de

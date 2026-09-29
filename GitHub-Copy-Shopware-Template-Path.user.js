@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         GitHub - Copy shopware template path
 // @namespace    ott
-// @version      1
+// @version      2
 // @description  Adds a second copy button next to "Copy path" that copies the twig template path (everything after Resources/views/)
-// @author       Thomas Lesinski
+// @author       Ottscho IT GmbH
 // @include      https://github.com/*
 // @grant        none
 // @icon         https://www.google.com/s2/favicons?domain=ottscho-it-service.de
