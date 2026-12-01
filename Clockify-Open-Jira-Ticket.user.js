@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Clockify - Open Jira ticket
 // @namespace    ott
-// @version      1
-// @description  Add button left of each time entry description to open the SUP ticket in Jira
+// @version      2
+// @description  Add button left of each time entry description to open the SUP ticket in the Service Desk
 // @author       Ottscho IT GmbH
 // @include      https://app.clockify.me/*
 // @grant        none
@@ -14,7 +14,7 @@
 (function() {
     'use strict';
 
-    const JIRA_BASE_URL = 'https://ottscho-it.atlassian.net/browse/';
+    const TICKET_BASE_URL = 'https://support.ottscho-it-service.de/tickets/';
     const TICKET_REGEX = /SUP-\d+/i;
 
     const getTicket = (input) => {
@@ -31,7 +31,7 @@
                 btn = document.createElement('button');
                 btn.type = 'button';
                 btn.classList.add('btn-open-jira-ticket');
-                btn.innerHTML = 'Jira';
+                btn.innerHTML = 'Ticket';
                 btn.style.cssText = 'margin-right:6px;padding:2px 6px;font-size:11px;border:1px solid #03a9f4;'
                     + 'border-radius:3px;background:#fff;color:#03a9f4;cursor:pointer;flex-shrink:0;';
 
@@ -40,7 +40,7 @@
                     e.stopPropagation();
                     const ticket = getTicket(input);
                     if (ticket) {
-                        window.open(JIRA_BASE_URL + ticket, '_blank');
+                        window.open(TICKET_BASE_URL + ticket, '_blank');
                     }
                 });
 
@@ -49,7 +49,7 @@
 
             const ticket = getTicket(input);
             btn.style.visibility = ticket ? 'visible' : 'hidden';
-            btn.title = ticket ? `Open ${ticket} in Jira` : '';
+            btn.title = ticket ? `Open ${ticket} in Service Desk` : '';
         });
     }, 250);
 })();
