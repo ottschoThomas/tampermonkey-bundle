@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Service Desk - Tweaks
 // @namespace    ott
-// @version      2
+// @version      3
 // @description  Collection of small tweaks for the Service Desk
 // @author       Ottscho IT GmbH
 // @match        https://support.ottscho-it-service.de/*
@@ -22,6 +22,10 @@
         :has(> [data-testid="board-column"]) {
             height: auto !important;
             min-height: 100% !important;
+        }
+        [data-first-request] > .overflow-y-auto {
+            max-height: none !important;
+            overflow-y: visible !important;
         }
     `;
     document.head.appendChild(style);
